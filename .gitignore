@@ -1,0 +1,56 @@
+# 虚拟环境
+venv/
+env/
+
+# 依赖缓存
+__pycache__/
+*.pyc
+*.pyo
+
+# 数据文件
+*.pth
+*.pt
+!yolov8n.pt
+
+# 日志文件
+*.log
+
+# 临时文件
+*.tmp
+*.temp
+
+# 配置文件
+.env
+*.conf
+*.cfg
+
+# 图像文件
+*.jpg
+*.jpeg
+*.png
+*.bmp
+*.gif
+!current_frame.jpg
+!detected_frame.jpg
+
+# 视频文件
+*.mp4
+*.avi
+*.mkv
+
+# IDE 文件
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 操作系统文件
+.DS_Store
+Thumbs.db
+
+# 测试文件
+*.test.py
+
+# 分析报告
+*.txt
+!analysis_report.txt

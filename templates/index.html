@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>实时视频监控系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background-color: #f0f2f5;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+
+        .video-container {
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .video-stream {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .controls {
+            background-color: #2c3e50;
+            color: #fff;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .status {
+            font-weight: bold;
+        }
+
+        .btn {
+            background-color: #3498db;
+            color: #fff;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s ease;
+        }
+
+        .btn:hover {
+            background-color: #2980b9;
+        }
+
+        /* 计数显示样式 */
+        .counts {
+            display: flex;
+            gap: 20px;
+        }
+
+        .count-item {
+            background-color: rgba(255, 255, 255, 0.2);
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        /* 弹窗样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            max-width: 400px;
+            width: 90%;
+            animation: modalFadeIn 0.3s ease-out;
+        }
+
+        .modal.show {
+            display: block;
+        }
+
+        @keyframes modalFadeIn {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -60%);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, -50%);
+            }
+        }
+
+        .modal-header {
+            background-color: #3498db;
+            color: #fff;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 24px;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .modal-content {
+            margin-bottom: 15px;
+        }
+
+        .event-item {
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            border-left: 4px solid #3498db;
+        }
+
+        .event-type {
+            font-weight: bold;
+            color: #e74c3c;
+        }
+
+        .event-message {
+            margin: 5px 0;
+        }
+
+        .event-time {
+            font-size: 12px;
+            color: #666;
+        }
+
+        /* 通知列表 */
+        .notifications {
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+        }
+
+        .notifications h2 {
+            margin-bottom: 15px;
+            color: #2c3e50;
+            font-size: 18px;
+        }
+
+        .notification-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .notification-item {
+            background-color: #f8f9fa;
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            border-left: 4px solid #3498db;
+            transition: transform 0.2s ease;
+        }
+
+        .notification-item:hover {
+            transform: translateX(5px);
+        }
+
+        .notification-time {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        /* 遮罩层 */
+        .overlay {
+            display: none;
+            position: fixed;
+            z-index: 999;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+
+        .overlay.show {
+            display: block;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .controls {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+
+            .modal {
+                max-width: 95%;
+            }
+        }
+
+        /* 进度条 */
+        .progress-bar {
+            height: 4px;
+            background-color: #e0e0e0;
+            border-radius: 2px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: #3498db;
+            width: 100%;
+            animation: progressBar 5s linear;
+        }
+
+        @keyframes progressBar {
+            from {
+                width: 100%;
+            }
+            to {
+                width: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>实时视频监控系统</h1>
+
+        <!-- 视频流显示 -->
+        <div class="video-container">
+            <img src="{{ url_for('video_feed') }}" class="video-stream" alt="实时视频流">
+   <!-- 控制栏 -->
+        <div class="controls">
+            <div class="status">状态: 运行中</div>
+            <div id="detectionCounts" class="counts">
+                <!-- 计数将通过JavaScript动态添加 -->
+            </div>
+            <button class="btn" onclick="clearNotifications()">清除通知</button>
+            <button class="btn" onclick="resetCounts()">重置计数</button>
+        </div>
+        </div>
+
+        <!-- 通知列表 -->
+        <div class="notifications">
+            <h2>最近通知</h2>
+            <div id="notificationList" class="notification-list">
+                <!-- 通知将通过JavaScript动态添加 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 弹窗 -->
+    <div id="eventModal" class="modal">
+        <div class="modal-header">
+            <h3 class="modal-title">检测事件通知</h3>
+            <button class="close-btn" onclick="closeModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div id="modalContent"></div>
+            <div class="progress-bar">
+                <div class="progress-fill"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 遮罩层 -->
+    <div id="overlay" class="overlay"></div>
+
+    <script>
+        // 弹窗控制
+        let modalTimeout;
+        let checkInterval;
+
+        // 打开弹窗
+        function openModal(content) {
+            const modal = document.getElementById('eventModal');
+            const overlay = document.getElementById('overlay');
+            const modalContent = document.getElementById('modalContent');
+            
+            modalContent.innerHTML = content;
+            modal.classList.add('show');
+            overlay.classList.add('show');
+            
+            // 5秒后自动关闭
+            modalTimeout = setTimeout(closeModal, 5000);
+        }
+
+        // 关闭弹窗
+        function closeModal() {
+            const modal = document.getElementById('eventModal');
+            const overlay = document.getElementById('overlay');
+            
+            modal.classList.remove('show');
+            overlay.classList.remove('show');
+            
+            if (modalTimeout) {
+                clearTimeout(modalTimeout);
+            }
+        }
+
+        // 点击遮罩层关闭弹窗
+        document.getElementById('overlay').addEventListener('click', closeModal);
+
+        // 添加通知到列表
+        function addNotification(message, type = 'info') {
+            const notificationList = document.getElementById('notificationList');
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('zh-CN');
+            
+            const notification = document.createElement('div');
+            notification.className = 'notification-item';
+            notification.innerHTML = `
+                <div class="event-type">${type === 'electric_bike' ? '⚠️ 电瓶车检测' : 'ℹ️ 系统通知'}</div>
+                <div class="event-message">${message}</div>
+                <div class="notification-time">${timeStr}</div>
+            `;
+            
+            // 添加到列表顶部
+            notificationList.insertBefore(notification, notificationList.firstChild);
+            
+            // 限制通知数量
+            if (notificationList.children.length > 10) {
+                notificationList.removeChild(notificationList.lastChild);
+            }
+        }
+
+        // 清除通知
+        function clearNotifications() {
+            const notificationList = document.getElementById('notificationList');
+            notificationList.innerHTML = '';
+        }
+
+        // 检查检测事件
+        function checkEvents() {
+            fetch('/events')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.length > 0) {
+                        // 处理最新事件
+                        const latestEvent = data[data.length - 1];
+                        
+                        // 显示弹窗
+                        const modalContent = `
+                            <div class="event-item">
+                                <div class="event-type">⚠️ 电瓶车检测</div>
+                                <div class="event-message">${latestEvent.message}</div>
+                                <div class="event-time">${new Date(latestEvent.timestamp * 1000).toLocaleTimeString('zh-CN')}</div>
+                            </div>
+                        `;
+                        openModal(modalContent);
+                        
+                        // 添加到通知列表
+                        addNotification(latestEvent.message, latestEvent.type);
+                        
+                        // 清除事件
+                        fetch('/clear_events');
+                    }
+                })
+                .catch(error => {
+                    console.error('获取事件失败:', error);
+                });
+        }
+
+        // 初始化检查间隔
+        checkInterval = setInterval(checkEvents, 2000);
+
+        // 获取和显示检测计数
+        function updateCounts() {
+            fetch('/counts')
+                .then(response => response.json())
+                .then(data => {
+                    const countsDiv = document.getElementById('detectionCounts');
+                    countsDiv.innerHTML = `
+                        <div class="count-item">行人: ${data.行人}</div>
+                        <div class="count-item">非机动车: ${data.非机动车}</div>
+                        <div class="count-item">机动车: ${data.机动车}</div>
+                    `;
+                })
+                .catch(error => {
+                    console.error('获取计数失败:', error);
+                });
+        }
+
+        // 重置计数
+        function resetCounts() {
+            fetch('/reset_counts')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        updateCounts();
+                    }
+                })
+                .catch(error => {
+                    console.error('重置计数失败:', error);
+                });
+        }
+
+        // 初始化计数显示
+        updateCounts();
+
+        // 定期更新计数（每秒更新一次）
+        const countsInterval = setInterval(updateCounts, 1000);
+
+        // 页面卸载时清除定时器
+        window.addEventListener('beforeunload', () => {
+            if (checkInterval) {
+                clearInterval(checkInterval);
+            }
+            if (modalTimeout) {
+                clearTimeout(modalTimeout);
+            }
+            if (countsInterval) {
+                clearInterval(countsInterval);
+            }
+        });
+    </script>
+</body>
+</html>
